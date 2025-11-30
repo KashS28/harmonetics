@@ -1,0 +1,24 @@
+:root { --bg:#f8fbff; --fg:#14354c; }
+[data-theme="dark"] { --bg:#0e1b27; --fg:#f0f3f7; }
+
+body { background: var(--bg); color: var(--fg); }
+
+.top-controls{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:10px;
+  margin:10px 0 18px;
+}
+.top-controls select,
+.top-controls button,
+.top-controls .btn-link{
+  font-size:16px; padding:8px 12px; border-radius:10px; border:1px solid #ccd5df;
+  background:#fff; color:#14354c; cursor:pointer; text-decoration:none;
+  display:inline-grid; place-items:center; transition: transform .1s;
+}
+.top-controls select:hover,
+.top-controls button:hover,
+.top-controls .btn-link:hover { transform: scale(1.05); }
+
+.hc .word-btn { border:2px solid #000; filter:contrast(120%) brightness(1.05); }
+
+/* Larger responsive tiles for page 2 */
+.word-btn { width: clamp(130px, 18vw, 180px); height: clamp(130px, 18vw, 180px); }

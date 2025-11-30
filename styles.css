@@ -1,0 +1,69 @@
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  margin: 0;
+  overflow-x: hidden;
+  background:
+    radial-gradient(1200px 600px at 20% 10%, rgba(255, 240, 245, 0.35), transparent 60%),
+    radial-gradient(900px 500px at 80% 20%, rgba(230, 245, 255, 0.35), transparent 60%),
+    linear-gradient(180deg, #f8fbff 0%, #eef7ff 100%);
+  color: #14354c;
+}
+
+/* Floating musical background */
+.bg { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.bg .note {
+  position: absolute; top: -10vh; opacity: 0.20;
+  font-size: clamp(28px, 6vw, 56px);
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.08));
+  animation: floatUp var(--dur, 14s) linear infinite, sway 4.5s ease-in-out infinite alternate;
+}
+.bg .note:nth-child(1) { left: 6%;  --dur: 13s;  animation-delay: -0.6s; }
+.bg .note:nth-child(2) { left: 18%; --dur: 15s;  animation-delay: -1.3s; }
+.bg .note:nth-child(3) { left: 32%; --dur: 12s;  animation-delay: -0.9s; }
+.bg .note:nth-child(4) { left: 48%; --dur: 16s;  animation-delay: -1.7s; }
+.bg .note:nth-child(5) { left: 62%; --dur: 14s;  animation-delay: -0.4s; }
+.bg .note:nth-child(6) { left: 74%; --dur: 15.5s; animation-delay: -1.1s; }
+.bg .note:nth-child(7) { left: 86%; --dur: 13.5s; animation-delay: -0.2s; }
+.bg .note:nth-child(8) { left: 92%; --dur: 16.5s; animation-delay: -1.5s; }
+
+@keyframes floatUp { 0%{ transform: translateY(110vh) rotate(0deg);} 100%{ transform: translateY(-20vh) rotate(360deg);} }
+@keyframes sway    { 0%{ transform: translateX(-8px);}           100%{ transform: translateX(8px);} }
+
+@media (prefers-reduced-motion: reduce) { .bg .note { animation: none; opacity: 0.08; } }
+
+/* Branding */
+.brand { text-align: center; font-size: 1.8rem; font-weight: 600; padding: 16px 0 6px; }
+
+/* Status row */
+.status-row { display:flex; justify-content:center; align-items:center; gap:10px; }
+.status-light { width:14px; height:14px; border-radius:50%; background:gray; }
+.status-light.ok { background:#4caf50; }
+.status-light.off { background:#aaa; }
+.status-text { font-weight:500; }
+
+/* Controls */
+.buttons { display:flex; justify-content:center; gap:16px; flex-wrap:wrap; margin:12px 0; }
+.btn {
+  font-size: 1.2rem; border:none; border-radius:12px; padding:10px 14px;
+  background:#f0f6ff; cursor:pointer; transition: transform .15s;
+}
+.btn:hover { transform: scale(1.05); }
+.btn.good { background:#e4ffe4; }
+.btn.stop { background:#ffe4e4; }
+
+/* Word pad */
+.wordpad-wrap { display:flex; justify-content:center; padding:0 20px; }
+.wordpad { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-start; max-width:1200px; }
+.word-btn {
+  width:120px; height:120px; font-size:1rem; border-radius:18px; border:none;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:white; box-shadow:0 2px 6px rgba(0,0,0,.1);
+  cursor:pointer; transition: transform .1s;
+}
+.word-btn:active { transform: scale(.95); }
+.word-emoji { font-size:36px; }
+.word-label { margin-top:4px; font-weight:600; }
+.word-btn.playing { box-shadow:0 0 0 4px rgba(76,201,240,.4); }
+
+.grownups { text-align:center; opacity:.7; font-size:.95rem; margin:10px 0 6px; }
+.foot { text-align:center; padding:8px 0 14px; opacity:.7; }
