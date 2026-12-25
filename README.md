@@ -1,85 +1,39 @@
-Harmonetics
+# Harmonetics
 
-A compact, toddler-friendly AAC prototype that maps simple words to short musical tone patterns plus TTS. Designed for quick demos and testing on desktop/mobile browsers.
+Harmonetics is a small, browser based AAC prototype for children and caregivers. Tap a picture to hear a word and add it to a message. Play the full message when it is ready.
 
-Two pages
-- `index.html` — Classic tiles: tone pattern + TTS, plus a Chrome-only Listen (ASR) mode.
-- `instruments.html` — Instrument packs, language selection (EN/ES/HI), Say & Match (ASR highlights), and accessibility themes.
+## Try it locally
 
-Quick start
-
-```bash
-# from the `Harmonetics` folder
+```sh
 python3 -m http.server 8000
-# open in a browser:
-http://localhost:8000
 ```
 
-Notes: ES modules require `http://` (not `file://`). Microphone access (ASR) works on `localhost` or HTTPS.
+Open [http://localhost:8000](http://localhost:8000). The app has no build step or package dependencies. ES modules and translation files need an HTTP server, so opening `index.html` as a local file is not supported.
 
-Project structure (high level)
+## Main experience
 
-`/harmonetics/` contains:
-- `index.html`, `instruments.html`
-- `styles.css`, `styles.instruments.css`
-- `app.js`, `instruments.js`, `audioEngine.js`
-- `asr.js`, `ui.js`, `words.js`
-- `i18n/` (loader + `locales/{en,es,hi}.json`)
-- `assets/` (favicon, etc.)
+- 41 picture words with category filters and search.
+- A message bar with speak, undo, and clear controls.
+- Word labels and speech in English, Spanish, or Hindi.
+- Optional synthesized tones and a choice of five instrument sounds.
+- Dark and high contrast modes, keyboard focus styles, reduced motion support, and responsive touch targets.
+- Optional speech recognition for a single matching word when the browser supports it on localhost or HTTPS.
+- Appearance, language, and sound preferences saved on the device when local storage is available.
 
-Quick demo checklist (2–3 minutes)
-- Page 1: enable sound, tap tiles to hear tones then TTS; start Listen (Chrome) and speak a short phrase — tones play per recognized word.
-- Page 2: change instrument and language, toggle Night/High-Contrast, try Say & Match and watch the matched tile glow and speak.
+The primary page is `index.html`. The older `instruments.html` and experimental `reverse.html` pages remain available. Their original styling is kept in `styles.legacy.css`.
 
-Main features
-- Multiple instrument timbres
-- Adaptive tone intensity by category (sleep vs emotions)
-- Multilingual labels + TTS (EN/ES/HI)
-- Say & Match (ASR highlights tiles)
-- Night mode and high-contrast accessibility
+## Browser behavior and privacy
 
-Editing & configuration
+Word speech uses the browser's `speechSynthesis` voices. Voice quality and availability vary by device and language. Tones use Web Audio after a user action. The app itself has no backend and does not upload messages or store them between visits. Settings are stored only in browser local storage.
 
-- Add a word: edit `words.js` and add an object:
+The optional **Listen for a word** feature uses the browser's speech recognition implementation. Some browsers may process microphone audio through an external speech service. The microphone button is shown only when speech recognition is available in a secure context. All other features work without microphone access.
 
-```js
-WORDS.push({
-  key: 'cookie',
-  label: 'Cookie',
-  emoji: '🍪',
-  category: CATEGORIES.objects,
-  pattern: [[0,180],[3,180],[5,200]]
-});
-```
+## Files
 
-- Add/modify instruments: change `INSTRUMENTS` in `audioEngine.js`.
-- Adjust adaptive intensity in `audioEngine.js` `CATEGORY_SETTINGS`.
+- `app.js`: main communication flow and settings.
+- `words.js`: word list and existing tone patterns.
+- `audioEngine.js`: optional tone synthesis and instruments.
+- `i18n/locales/`: translated word labels.
+- `instruments.js`, `reverse.js`: older experimental experiences.
 
-Speech notes
-- ASR: Chrome Web Speech API (Chrome-only). Requires `localhost` or HTTPS and microphone permission.
-- TTS: `speechSynthesis` with `utter.lang` (e.g., `en-US`, `es-ES`, `hi-IN`). Browser fallback applies if a voice is absent.
-
-Accessibility & UX
-- High-contrast: toggle adds `.hc` class.
-- Night mode: toggles `data-theme="dark"`.
-- Large responsive tap targets; animations respect `prefers-reduced-motion`.
-
-Troubleshooting
-- If modules fail to load, ensure you opened the site via `http://localhost:8000`.
-- If the mic is blocked, enable it in site permissions and reload.
-
-Privacy
-- Client-side only: no audio or usage data is sent to any server.
-
-Deploy
-- Any static host works. Microphone features require HTTPS in production.
-
-Roadmap (suggested)
-- Visual polish: active waveform, clearer Say & Match feedback.
-- Learning modes: guided find-the-tile games.
-- Caregiver tools: JSON import/export for custom words and saving preferences.
-
-Notes
-- Tested primarily on latest Chrome (macOS/Windows). Run locally with any static server for development.
-
-If you want, I can also add a short `CONTRIBUTING.md` or run a quick smoke test now — which would you like next?
+To add a word, add its key, emoji, and tone pattern to `words.js`, then add the translated labels to each locale JSON file. Add its key to one or more category groups in `app.js`.

@@ -76,7 +76,7 @@ function createNodeAtTime(freq, durS, category, startTime) {
   const d = pack.env.decay  * cs.envScale;
   const s = pack.env.sustain;
   const r = pack.env.release* cs.envScale;
-  const vol = cs.volume;
+  const vol = cs.volume * 0.22;
 
   const osc = ctx.createOscillator();
   const g   = ctx.createGain();
