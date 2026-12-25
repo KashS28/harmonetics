@@ -1,6 +1,7 @@
 // audioEngine.js — Instrument engine with robust scheduling + normalization + mobile tweaks
 let audioCtx = null;
 let currentInstrument = 'piano';
+const activeNotes = new Set();
 const baseFreq = 440;
 
 export function ensureAudio() {
@@ -103,6 +104,23 @@ function createNodeAtTime(freq, durS, category, startTime) {
 
   osc.start(t0);
   osc.stop(stopAt);
+  const note = { osc, gain: g };
+  activeNotes.add(note);
+  osc.onended = () => activeNotes.delete(note);
+}
+
+// A new tile replaces the previous cue, including notes scheduled in the future.
+export function stopAudio() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  for (const note of activeNotes) {
+    try {
+      note.gain.gain.cancelScheduledValues(now);
+      note.gain.gain.setTargetAtTime(0, now, 0.01);
+      note.osc.stop(now + 0.04);
+    } catch { /* The note may already have ended. */ }
+  }
+  activeNotes.clear();
 }
 
 // Sequential scheduler with baseLatency compensation and small gaps
