@@ -33,6 +33,7 @@
           </div>
           <div class="word-settings-heading"><h3>Visible words</h3><button id="showAllWords" type="button">Show all 41</button></div>
           <div id="wordSettings" class="word-settings" role="group" aria-label="Visible word tiles"></div>
+          <button id="resetSettings" class="reset-settings" type="button">Reset settings on this device</button>
         </div>
       </details>
     </header>
@@ -43,6 +44,7 @@
         <p id="boardHint">Hear its sound, then its word.</p>
       </div>
       <div id="lastWord" class="last-word" role="status" aria-live="polite"><span aria-hidden="true">◉</span> Ready to talk</div>
+      <p id="audioWarning" class="audio-warning" role="alert" hidden></p>
       <div id="wordPad" class="word-grid" aria-label="Word tiles"></div>
     </main>
   </div>

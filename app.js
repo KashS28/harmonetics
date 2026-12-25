@@ -11,7 +11,10 @@ const copy = {
   hi: { title: 'चित्र पर टैप करें', hint: 'पहले उसकी धुन, फिर उसका शब्द सुनें।', ready: 'बात करने के लिए तैयार' },
 };
 function readSettings() {
-  try { return JSON.parse(localStorage.getItem('harmonetics-settings') || '{}'); }
+  try {
+    const value = JSON.parse(localStorage.getItem('harmonetics-settings') || '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  }
   catch { return {}; }
 }
 const saved = readSettings();
@@ -27,6 +30,8 @@ let playToken = 0;
 let speechTimer;
 let activeTile;
 let lastWordKey;
+let speechCheckTimer;
+let cueFailed = false;
 
 function persist() {
   try {
@@ -54,22 +59,56 @@ function setLastWord(word) {
 function cancelPlayback() {
   playToken += 1;
   clearTimeout(speechTimer);
+  clearTimeout(speechCheckTimer);
   stopAudio();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   activeTile?.classList.remove('active');
 }
+function warnAudio(message) {
+  $('audioWarning').textContent = message;
+  $('audioWarning').hidden = false;
+}
+function primeSpeech() {
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  // Begin the first speech request during the tap gesture. iPad Safari can
+  // suppress the real word if the first speak() call happens after the cue.
+  try {
+    const silent = new SpeechSynthesisUtterance(' ');
+    silent.volume = 0;
+    speechSynthesis.speak(silent);
+  } catch { /* The spoken-word check reports an error if speech fails. */ }
+}
 function speakWord(word, token) {
   if (token !== playToken) return;
-  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
+    warnAudio('Spoken words are unavailable in this browser. The selected word is shown above.');
+    activeTile?.classList.remove('active');
+    return;
+  }
   const utterance = new SpeechSynthesisUtterance(label(word.key));
   utterance.lang = speechLang[state.language];
   utterance.rate = 0.85;
+  let started = false;
+  utterance.onstart = () => { started = true; if (!cueFailed) $('audioWarning').hidden = true; };
   utterance.onend = () => { if (token === playToken) activeTile?.classList.remove('active'); };
-  utterance.onerror = () => { if (token === playToken) activeTile?.classList.remove('active'); };
+  utterance.onerror = () => {
+    if (token !== playToken) return;
+    activeTile?.classList.remove('active');
+    warnAudio('The word could not be spoken. Check the device sound and installed voices.');
+  };
   speechSynthesis.speak(utterance);
+  speechCheckTimer = setTimeout(() => {
+    if (token === playToken && !started && !speechSynthesis.speaking) {
+      warnAudio('The word did not play. Check the device sound and try the tile again.');
+      activeTile?.classList.remove('active');
+    }
+  }, 2500);
 }
 async function activate(word, tile) {
   cancelPlayback();
+  cueFailed = false;
+  $('audioWarning').hidden = true;
+  primeSpeech();
   const token = playToken;
   activeTile = tile;
   tile.classList.add('active');
@@ -80,7 +119,10 @@ async function activate(word, tile) {
     if (context.state === 'suspended') await context.resume();
     if (token !== playToken) return;
     duration = playPattern(word.pattern, WORD_CATEGORY[word.key] || 'default', word.key);
-  } catch { /* Speech still works when Web Audio is unavailable. */ }
+  } catch {
+    cueFailed = true;
+    warnAudio('The musical cue is unavailable on this device. The word will still be spoken.');
+  }
   speechTimer = setTimeout(() => speakWord(word, token), duration + 90);
 }
 function renderBoard() {
@@ -172,6 +214,28 @@ async function init() {
     renderBoard();
     renderWordSettings();
     persist();
+  });
+  $('resetSettings').addEventListener('click', async () => {
+    cancelPlayback();
+    state.language = 'en';
+    state.instrument = 'piano';
+    state.contrast = false;
+    state.visible = new Set(keys);
+    lastWordKey = undefined;
+    const readyIcon = document.createElement('span');
+    readyIcon.setAttribute('aria-hidden', 'true');
+    readyIcon.textContent = '◉';
+    $('lastWord').replaceChildren(readyIcon, document.createTextNode(' Ready to talk'));
+    $('lastWord').classList.remove('has-word');
+    $('audioWarning').hidden = true;
+    $('languageSelect').value = 'en';
+    $('instrumentSelect').value = 'piano';
+    $('contrastToggle').checked = false;
+    setInstrument('piano');
+    document.documentElement.classList.remove('high-contrast');
+    try { localStorage.removeItem('harmonetics-settings'); } catch { /* Storage may be blocked. */ }
+    await loadLanguage('en');
+    updateLanguage();
   });
 }
 init();

@@ -2,7 +2,7 @@
 
 Harmonetics is a touch communication board for toddlers who connect with music. A child taps a picture and hears its familiar short musical cue, followed by the spoken word. The cue helps the child check that they chose what they meant; the spoken word tells a caregiver what they want to communicate.
 
-The toddler screen is deliberately simple: large picture tiles, one action per tap, and no search or message building. All 41 current words appear by default. Caregivers can choose a smaller set of visible tiles, change the word language (English, Spanish, or Hindi), select an instrument sound, and turn on high contrast in **Caregiver settings**. These preferences are stored on the device when browser storage is available.
+The toddler screen is deliberately simple: large picture tiles, one action per tap, and no search or message building. All 41 current words appear by default. Their pitch contours are distinct so no two words play the same cue. Caregivers can choose a smaller set of visible tiles, change the word language (English, Spanish, or Hindi), select an instrument sound, and turn on high contrast in **Caregiver settings**. These preferences are stored on the device when browser storage is available.
 
 ## Run locally
 
@@ -14,10 +14,13 @@ Open [http://localhost:8000](http://localhost:8000) on a phone, tablet, or compu
 
 ## Browser behavior
 
-- Music uses Web Audio and starts after a tile tap. Tapping another tile stops the previous cue and speech.
+- Music uses Web Audio and starts after a tile tap. Tapping another tile stops the previous cue and speech. The word is spoken after the cue ends.
 - Words use the browser's speech synthesis voices. Available voices and pronunciation vary by device and language.
 - The main board does not use the microphone or send words to a server.
-- The older `instruments.html` and experimental `reverse.html` pages remain available. Their original styling is preserved in `styles.legacy.css`. Optional microphone features on those pages may use a browser speech service.
+- The previous experimental microphone pages were removed from the deployed app. One of them included a password in public JavaScript, which cannot secure a static page. Do not reuse that password elsewhere.
+- The Vercel deployment sets a restrictive Content Security Policy and disables camera, microphone, and location access. Local development with `python3 -m http.server` does not send those deployment headers.
+
+For real-world use, test the cue and spoken word on the actual iPad or phone, in each chosen language. Browser speech voices and iOS audio behavior vary across devices. This prototype is a communication aid, not a clinical assessment tool.
 
 ## Changing words
 
