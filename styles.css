@@ -31,6 +31,8 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: #1b5d98; }
 .word-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
 .word-option { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
 .reset-settings { min-height: 44px; margin-top: 20px; padding: 8px 12px; border: 2px solid #b7c5d4; border-radius: 8px; background: #fff; color: #17253a; cursor: pointer; }
+.privacy-link { margin: 16px 0 0 !important; }
+.privacy-link a { display: inline-flex; align-items: center; min-height: 44px; color: #1b5d98; font-weight: 700; }
 .board-intro { padding: 22px 0 16px; }
 .board-intro h1 { margin: 0 0 3px; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.2; }
 .board-intro p { margin: 0; color: #41556d; font-size: 1rem; }
@@ -46,6 +48,9 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: #1b5d98; }
 .high-contrast { background: #fff; color: #000; }
 .high-contrast .word-tile, .high-contrast .last-word, .high-contrast .settings-body, .high-contrast .caregiver summary { border-color: #000; color: #000; }
 .high-contrast .word-tile:active, .high-contrast .word-tile.active { background: #ffe66b; }
+.privacy-page { max-width: 720px; margin: 0 auto; padding: 24px; line-height: 1.5; }
+.privacy-page h1 { line-height: 1.2; }
+.privacy-page a { color: #1b5d98; }
 @media (max-width: 900px) {
   .word-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .word-tile { min-height: 180px; }

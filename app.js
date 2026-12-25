@@ -92,7 +92,11 @@ function speakWord(word, token) {
   utterance.lang = speechLang[state.language];
   utterance.rate = 0.85;
   let started = false;
-  utterance.onstart = () => { started = true; if (!cueFailed) $('audioWarning').hidden = true; };
+  utterance.onstart = () => {
+    if (token !== playToken) return;
+    started = true;
+    if (!cueFailed) $('audioWarning').hidden = true;
+  };
   utterance.onend = () => { if (token === playToken) activeTile?.classList.remove('active'); };
   utterance.onerror = () => {
     if (token !== playToken) return;

@@ -16,7 +16,7 @@ Open [http://localhost:8000](http://localhost:8000) on a phone, tablet, or compu
 
 - Music uses Web Audio and starts after a tile tap. Tapping another tile stops the previous cue and speech. The word is spoken after the cue ends.
 - Words use the browser's speech synthesis voices. Available voices and pronunciation vary by device and language.
-- The main board does not use the microphone or send words to a server.
+- The main board does not use the microphone or send tile choices to an app server. Browser speech voices may be local or online, depending on the device. See [Privacy and audio](privacy.html).
 - The previous experimental microphone pages were removed from the deployed app. One of them included a password in public JavaScript, which cannot secure a static page. Do not reuse that password elsewhere.
 - The Vercel deployment sets a restrictive Content Security Policy and disables camera, microphone, and location access. Local development with `python3 -m http.server` does not send those deployment headers.
 
