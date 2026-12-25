@@ -1,85 +1,36 @@
-Harmonetics
+# Harmonetics
 
-A compact, toddler-friendly AAC prototype that maps simple words to short musical tone patterns plus TTS. Designed for quick demos and testing on desktop/mobile browsers.
+Harmonetics is a touch communication board for toddlers who connect with music. A child taps a picture and hears its familiar short musical cue, followed by the spoken word. The cue helps the child check that they chose what they meant; the spoken word tells a caregiver what they want to communicate.
 
-Two pages
-- `index.html` — Classic tiles: tone pattern + TTS, plus a Chrome-only Listen (ASR) mode.
-- `instruments.html` — Instrument packs, language selection (EN/ES/HI), Say & Match (ASR highlights), and accessibility themes.
+The toddler screen is deliberately simple: large picture tiles, one action per tap, and no search or message building. All 41 current words appear by default. Their pitch contours are distinct so no two words play the same cue. Caregivers can choose a smaller set of visible tiles, change the word language (English, Spanish, or Hindi), select an instrument sound, and turn on high contrast in **Caregiver settings**. These preferences are stored on the device when browser storage is available.
 
-Quick start
+## Run locally
 
-```bash
-# from the `Harmonetics` folder
+```sh
 python3 -m http.server 8000
-# open in a browser:
-http://localhost:8000
 ```
 
-Notes: ES modules require `http://` (not `file://`). Microphone access (ASR) works on `localhost` or HTTPS.
+Open [http://localhost:8000](http://localhost:8000) on a phone, tablet, or computer browser. ES modules and translation files require HTTP, so opening the HTML file directly is not supported.
 
-Project structure (high level)
+## Browser behavior
 
-`/harmonetics/` contains:
-- `index.html`, `instruments.html`
-- `styles.css`, `styles.instruments.css`
-- `app.js`, `instruments.js`, `audioEngine.js`
-- `asr.js`, `ui.js`, `words.js`
-- `i18n/` (loader + `locales/{en,es,hi}.json`)
-- `assets/` (favicon, etc.)
+- Music uses Web Audio and starts after a tile tap. Tapping another tile stops the previous cue and speech. The word is spoken after the cue ends.
+- Words use the browser's speech synthesis voices. Available voices and pronunciation vary by device and language.
+- The main board does not use the microphone or send tile choices to an app server. Browser speech voices may be local or online, depending on the device. See [Privacy and audio](privacy.html).
+- The previous experimental microphone pages were removed from the deployed app. One of them included a password in public JavaScript, which cannot secure a static page. Do not reuse that password elsewhere.
+- The Vercel deployment sets a restrictive Content Security Policy and disables camera, microphone, and location access. Local development with `python3 -m http.server` does not send those deployment headers.
 
-Quick demo checklist (2–3 minutes)
-- Page 1: enable sound, tap tiles to hear tones then TTS; start Listen (Chrome) and speak a short phrase — tones play per recognized word.
-- Page 2: change instrument and language, toggle Night/High-Contrast, try Say & Match and watch the matched tile glow and speak.
+For real-world use, test the cue and spoken word on the actual iPad or phone, in each chosen language. Browser speech voices and iOS audio behavior vary across devices. This prototype is a communication aid, not a clinical assessment tool.
 
-Main features
-- Multiple instrument timbres
-- Adaptive tone intensity by category (sleep vs emotions)
-- Multilingual labels + TTS (EN/ES/HI)
-- Say & Match (ASR highlights tiles)
-- Night mode and high-contrast accessibility
+## Before sharing a public demo
 
-Editing & configuration
+1. On an iPad and a phone, tap a tile and confirm its cue finishes before the word is spoken. Check with the device sound on and with the languages you plan to show.
+2. Tap two tiles quickly. Confirm that only the second selection continues and that the caregiver can read it in the selected-word bar.
+3. Check all 41 tiles at the intended screen size, including scrolling to the bottom. Try caregiver settings and reset.
+4. Use the public production link from a signed-out browser. Pull-request previews may require a Vercel sign-in.
 
-- Add a word: edit `words.js` and add an object:
+Run the automated cue and label checks with `node --test test/*.test.mjs`. These checks cannot confirm that a device has working speech voices or that a child recognizes the cues. Ask families, AAC users, and speech-language professionals for usability feedback before recommending the board for everyday communication.
 
-```js
-WORDS.push({
-  key: 'cookie',
-  label: 'Cookie',
-  emoji: '🍪',
-  category: CATEGORIES.objects,
-  pattern: [[0,180],[3,180],[5,200]]
-});
-```
+## Changing words
 
-- Add/modify instruments: change `INSTRUMENTS` in `audioEngine.js`.
-- Adjust adaptive intensity in `audioEngine.js` `CATEGORY_SETTINGS`.
-
-Speech notes
-- ASR: Chrome Web Speech API (Chrome-only). Requires `localhost` or HTTPS and microphone permission.
-- TTS: `speechSynthesis` with `utter.lang` (e.g., `en-US`, `es-ES`, `hi-IN`). Browser fallback applies if a voice is absent.
-
-Accessibility & UX
-- High-contrast: toggle adds `.hc` class.
-- Night mode: toggles `data-theme="dark"`.
-- Large responsive tap targets; animations respect `prefers-reduced-motion`.
-
-Troubleshooting
-- If modules fail to load, ensure you opened the site via `http://localhost:8000`.
-- If the mic is blocked, enable it in site permissions and reload.
-
-Privacy
-- Client-side only: no audio or usage data is sent to any server.
-
-Deploy
-- Any static host works. Microphone features require HTTPS in production.
-
-Roadmap (suggested)
-- Visual polish: active waveform, clearer Say & Match feedback.
-- Learning modes: guided find-the-tile games.
-- Caregiver tools: JSON import/export for custom words and saving preferences.
-
-Notes
-- Tested primarily on latest Chrome (macOS/Windows). Run locally with any static server for development.
-
-If you want, I can also add a short `CONTRIBUTING.md` or run a quick smoke test now — which would you like next?
+The words and their existing tone patterns are in `words.js`. To add a word, add its key, emoji, and pattern there, then add its translated label to each JSON file in `i18n/locales/`. The main screen displays every word by default.

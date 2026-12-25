@@ -1,27 +1,18 @@
 // audioEngine.js — Instrument engine with robust scheduling + normalization + mobile tweaks
 let audioCtx = null;
 let currentInstrument = 'piano';
+const activeNotes = new Set();
 const baseFreq = 440;
 
 export function ensureAudio() {
   if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)({
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw new Error('Web Audio is not supported');
+    audioCtx = new AudioContextClass({
       latencyHint: 'interactive',
     });
   }
-  if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
-}
-
-// Short silent warmup to “unlock” audio on iOS / Android after a gesture
-export function warmupAudio() {
-  const ctx = ensureAudio();
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, ctx.currentTime);
-  osc.connect(g).connect(ctx.destination);
-  osc.start(ctx.currentTime);
-  osc.stop(ctx.currentTime + 0.05);
 }
 
 export const INSTRUMENTS = {
@@ -72,11 +63,10 @@ function createNodeAtTime(freq, durS, category, startTime) {
   const pack = INSTRUMENTS[currentInstrument];
   const cs   = CATEGORY_SETTINGS[category] || CATEGORY_SETTINGS.default;
 
-  const a = pack.env.attack * cs.envScale;
-  const d = pack.env.decay  * cs.envScale;
+  const a = Math.min(pack.env.attack * cs.envScale, durS * 0.2);
   const s = pack.env.sustain;
-  const r = pack.env.release* cs.envScale;
-  const vol = cs.volume;
+  const r = Math.min(pack.env.release * cs.envScale, durS * 0.35);
+  const vol = cs.volume * 0.22;
 
   const osc = ctx.createOscillator();
   const g   = ctx.createGain();
@@ -84,12 +74,11 @@ function createNodeAtTime(freq, durS, category, startTime) {
   osc.frequency.setValueAtTime(freq, startTime);
 
   const t0 = startTime;
-  g.gain.setValueAtTime(1e-4, t0);
+  g.gain.setValueAtTime(0, t0);
   g.gain.linearRampToValueAtTime(vol,     t0 + a);
-  g.gain.linearRampToValueAtTime(vol * s, t0 + a + d);
-
-  const stopAt = t0 + Math.max(durS, a + d + r) + 0.005;
-  g.gain.linearRampToValueAtTime(1e-4, stopAt - 0.005);
+  g.gain.linearRampToValueAtTime(vol * s, t0 + durS - r);
+  g.gain.linearRampToValueAtTime(0, t0 + durS);
+  const stopAt = t0 + durS;
 
   let src = osc;
   if (pack.filter) {
@@ -103,6 +92,24 @@ function createNodeAtTime(freq, durS, category, startTime) {
 
   osc.start(t0);
   osc.stop(stopAt);
+  const note = { osc, gain: g };
+  activeNotes.add(note);
+  osc.onended = () => activeNotes.delete(note);
+  return stopAt;
+}
+
+// A new tile replaces the previous cue, including notes scheduled in the future.
+export function stopAudio() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  for (const note of activeNotes) {
+    try {
+      note.gain.gain.cancelScheduledValues(now);
+      note.gain.gain.setTargetAtTime(0, now, 0.01);
+      note.osc.stop(now + 0.04);
+    } catch { /* The note may already have ended. */ }
+  }
+  activeNotes.clear();
 }
 
 // Sequential scheduler with baseLatency compensation and small gaps
@@ -112,16 +119,15 @@ export function playPattern(pattern, category = 'default', wordKey = '') {
   const gapS = 0.035;
 
   let t = ctx.currentTime + (ctx.baseLatency || 0); // Week 10: jitter-friendly start
-  let totalMs = 0;
+  let lastStopAt = t;
 
   for (const [semi, durMs] of seq) {
     const durS = durMs / 1000;
     const freq = hzFromSemi(semi);
-    createNodeAtTime(freq, durS, category, t);
+    lastStopAt = createNodeAtTime(freq, durS, category, t);
     t += durS + gapS;
-    totalMs += durMs + gapS * 1000;
   }
-  return Math.round(totalMs);
+  return Math.ceil((lastStopAt - ctx.currentTime) * 1000);
 }
 
 export function setInstrument(name) {

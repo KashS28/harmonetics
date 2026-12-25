@@ -1,142 +1,258 @@
-import { BASE, P, WORD_LABEL, WORD_EMOJI } from './words.js';
-import { ensureAudio } from './tone-detect.js';
+import { WORDS, WORD_CATEGORY } from './words.js';
+import { ensureAudio, getInstruments, playPattern, setInstrument, stopAudio } from './audioEngine.js';
+import { getTranslation, loadLanguage } from './i18n/i18n.js';
 
-let recognition;
-let playQueue = Promise.resolve(); // Week 10: safe queue
-
-document.addEventListener('DOMContentLoaded', () => {
-  const pad = document.getElementById('wordPad');
-  pad.innerHTML = Object.keys(P)
-    .filter((w) => w !== 'default')
-    .map(
-      (w) => `
-        <button class="word-btn" data-word="${w}" aria-label="${WORD_LABEL[w]}">
-          <div class="word-emoji">${WORD_EMOJI[w]}</div>
-          <div class="word-label">${WORD_LABEL[w]}</div>
-        </button>`
-    )
-    .join('');
-
-  document.getElementById('enableAudio').addEventListener('click', () => {
-    ensureAudio();
-    setStatus('Ready 🎧', 'ok');
-  });
-
-  document.getElementById('startBtn').addEventListener('click', startListening);
-  document.getElementById('stopBtn').addEventListener('click', stopListening);
-
-  pad.addEventListener('click', (e) => {
-    const btn = e.target.closest('.word-btn');
-    if (!btn) return;
-    const w = btn.dataset.word;
-
-    // Week 10: queue playback so multiple taps do not overlap
-    playQueue = playQueue.then(() => {
-      const ms = playPatternAndGetMs(w);
-      setTilePlaying(w, ms);
-      speakAfterDelay(w, ms);
-      return new Promise((r) => setTimeout(r, ms + 180));
-    });
-  });
-});
-
-function setStatus(text, state) {
-  const el = document.getElementById('status');
-  const light = document.getElementById('statusLight');
-  if (el) el.textContent = text;
-  if (light) {
-    light.classList.remove('ok', 'off', 'warn');
-    light.classList.add(state);
+const $ = (id) => document.getElementById(id);
+const keys = new Set(WORDS.map((word) => word.key));
+const speechLang = { en: 'en-US', es: 'es-ES', hi: 'hi-IN' };
+const copy = {
+  en: { title: 'Tap a picture', hint: 'Hear its sound, then its word.', ready: 'Ready to talk' },
+  es: { title: 'Toca una imagen', hint: 'Escucha su sonido y después su palabra.', ready: 'Listo para hablar' },
+  hi: { title: 'चित्र पर टैप करें', hint: 'पहले उसकी धुन, फिर उसका शब्द सुनें।', ready: 'बात करने के लिए तैयार' },
+};
+function readSettings() {
+  try {
+    const value = JSON.parse(localStorage.getItem('harmonetics-settings') || '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   }
+  catch { return {}; }
 }
+const saved = readSettings();
+const state = {
+  language: speechLang[saved.language] ? saved.language : 'en',
+  instrument: getInstruments().includes(saved.instrument) ? saved.instrument : 'piano',
+  contrast: Boolean(saved.contrast),
+  visible: Array.isArray(saved.visible) && saved.visible.some((key) => keys.has(key))
+    ? new Set(saved.visible.filter((key) => keys.has(key)))
+    : new Set(keys),
+};
+let playToken = 0;
+let speechTimer;
+let activeTile;
+let lastWordKey;
+let speechCheckTimer;
+let cueFailed = false;
 
-function startListening() {
-  if (!recognition) initASR();
-  try { recognition.start(); } catch {}
-  setStatus('Listening 👂', 'ok');
+function persist() {
+  try {
+    localStorage.setItem('harmonetics-settings', JSON.stringify({
+      language: state.language,
+      instrument: state.instrument,
+      contrast: state.contrast,
+      visible: [...state.visible],
+    }));
+  } catch { /* Local storage may be disabled; the board still works. */ }
 }
-
-function stopListening() {
-  try { recognition && recognition.stop(); } catch {}
-  setStatus('Stopped ⏹️', 'off');
+function label(key) { return getTranslation(key, state.language); }
+function setLastWord(word) {
+  lastWordKey = word.key;
+  const bar = $('lastWord');
+  bar.replaceChildren();
+  const emoji = document.createElement('span');
+  emoji.setAttribute('aria-hidden', 'true');
+  emoji.textContent = word.emoji;
+  const text = document.createElement('span');
+  text.textContent = label(word.key);
+  bar.append(emoji, text);
+  bar.classList.add('has-word');
 }
-
-/* === Classic Tone Engine (Page 1) === */
-function hzFromSemi(base, semi) {
-  return base * Math.pow(2, semi / 12);
-}
-
-function playPatternAndGetMs(word) {
-  const ctx = ensureAudio();
-  const seq = P[word] || P.default;
-  const NOTE_GAP_S = 0.035;
-  let t = ctx.currentTime;
-  let totalMs = 0;
-
-  for (const [semi, durMs] of seq) {
-    const freq = hzFromSemi(BASE, semi);
-    const durS = durMs / 1000;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = freq;
-
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.25, t + 0.02);
-    g.gain.linearRampToValueAtTime(0.18, t + durS * 0.7);
-    g.gain.linearRampToValueAtTime(0.0001, t + durS - 0.01);
-
-    osc.connect(g).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + durS);
-
-    t += durS + NOTE_GAP_S;
-    totalMs += durMs + NOTE_GAP_S * 1000;
+function cancelPlayback() {
+  playToken += 1;
+  clearTimeout(speechTimer);
+  clearTimeout(speechCheckTimer);
+  stopAudio();
+  if ('speechSynthesis' in window) {
+    try { speechSynthesis.cancel(); } catch { /* Continue to the next cue. */ }
   }
-  return Math.round(totalMs);
+  activeTile?.classList.remove('active');
 }
-
-function speakAfterDelay(word, ms) {
-  const delay = (ms || 0) + 140;
-  setTimeout(() => {
-    const u = new SpeechSynthesisUtterance(word);
-    u.lang = 'en-US';
-    speechSynthesis.speak(u);
-  }, delay);
+function warnAudio(message) {
+  $('audioWarning').textContent = message;
+  $('audioWarning').hidden = false;
 }
-
-function setTilePlaying(word, durationMs) {
-  const btn = document.querySelector(`.word-btn[data-word="${word}"]`);
-  if (!btn) return;
-  btn.classList.add('playing');
-  setTimeout(() => btn.classList.remove('playing'), Math.max(600, durationMs));
+function primeSpeech() {
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  if (!navigator.vendor?.includes('Apple') || navigator.maxTouchPoints < 2) return;
+  // Begin the first speech request during the tap gesture. iPad Safari can
+  // suppress the real word if the first speak() call happens after the cue.
+  try {
+    const silent = new SpeechSynthesisUtterance(' ');
+    silent.volume = 0;
+    speechSynthesis.speak(silent);
+  } catch { /* The spoken-word check reports an error if speech fails. */ }
 }
-
-/* === ASR === */
-function initASR() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  recognition = new SR();
-  recognition.lang = 'en-US';
-  recognition.continuous = true;
-  recognition.interimResults = true;
-
-  recognition.onresult = (e) => {
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const res = e.results[i];
-      if (res.isFinal) {
-        const txt = res[0].transcript.trim().toLowerCase();
-        handlePhrase(txt);
-      }
-    }
+function speakWord(word, token) {
+  if (token !== playToken) return;
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
+    warnAudio('Spoken words are unavailable in this browser. The selected word is shown above.');
+    activeTile?.classList.remove('active');
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(label(word.key));
+  utterance.lang = speechLang[state.language];
+  utterance.rate = 0.85;
+  let started = false;
+  utterance.onstart = () => {
+    if (token !== playToken) return;
+    started = true;
+    if (!cueFailed) $('audioWarning').hidden = true;
   };
+  utterance.onend = () => { if (token === playToken) activeTile?.classList.remove('active'); };
+  utterance.onerror = () => {
+    if (token !== playToken) return;
+    activeTile?.classList.remove('active');
+    warnAudio('The word could not be spoken. Check the device sound and installed voices.');
+  };
+  try { speechSynthesis.speak(utterance); }
+  catch {
+    warnAudio('The word could not be spoken. Check the device sound and installed voices.');
+    activeTile?.classList.remove('active');
+    return;
+  }
+  speechCheckTimer = setTimeout(() => {
+    if (token === playToken && !started && !speechSynthesis.speaking) {
+      warnAudio('The word did not play. Check the device sound and try the tile again.');
+      activeTile?.classList.remove('active');
+    }
+  }, 2500);
 }
-
-function handlePhrase(txt) {
-  const words = txt.split(/\s+/);
-  words.reduce((p, w) => p.then(() => {
-    const ms = playPatternAndGetMs(w);
-    setTilePlaying(w, ms);
-    speakAfterDelay(w, ms);
-    return new Promise((r) => setTimeout(r, ms + 160));
-  }), Promise.resolve());
+async function activate(word, tile) {
+  cancelPlayback();
+  cueFailed = false;
+  $('audioWarning').hidden = true;
+  primeSpeech();
+  const token = playToken;
+  activeTile = tile;
+  tile.classList.add('active');
+  setLastWord(word);
+  let duration = 0;
+  try {
+    const context = ensureAudio();
+    if (context.state === 'suspended') await context.resume();
+    if (token !== playToken) return;
+    duration = playPattern(word.pattern, WORD_CATEGORY[word.key] || 'default', word.key);
+  } catch {
+    cueFailed = true;
+    warnAudio('The musical cue is unavailable on this device. The word will still be spoken.');
+  }
+  speechTimer = setTimeout(() => speakWord(word, token), duration + 90);
 }
+function renderBoard() {
+  const board = $('wordPad');
+  board.replaceChildren();
+  for (const word of WORDS) {
+    if (!state.visible.has(word.key)) continue;
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'word-tile';
+    tile.setAttribute('aria-label', label(word.key));
+    const emoji = document.createElement('span');
+    emoji.className = 'word-emoji';
+    emoji.setAttribute('aria-hidden', 'true');
+    emoji.textContent = word.emoji;
+    const text = document.createElement('span');
+    text.className = 'word-label';
+    text.textContent = label(word.key);
+    tile.append(emoji, text);
+    tile.addEventListener('click', () => activate(word, tile));
+    board.append(tile);
+  }
+}
+function renderWordSettings() {
+  const list = $('wordSettings');
+  list.replaceChildren();
+  for (const word of WORDS) {
+    const item = document.createElement('label');
+    item.className = 'word-option';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = state.visible.has(word.key);
+    input.setAttribute('aria-label', `Show ${label(word.key)}`);
+    const text = document.createElement('span');
+    text.textContent = `${word.emoji} ${label(word.key)}`;
+    input.addEventListener('change', () => {
+      if (input.checked) state.visible.add(word.key);
+      else if (state.visible.size > 1) state.visible.delete(word.key);
+      else input.checked = true;
+      renderBoard();
+      persist();
+    });
+    item.append(input, text);
+    list.append(item);
+  }
+}
+function updateLanguage() {
+  document.documentElement.lang = state.language;
+  $('boardTitle').textContent = copy[state.language].title;
+  $('boardHint').textContent = copy[state.language].hint;
+  if (lastWordKey) setLastWord(WORDS.find((word) => word.key === lastWordKey));
+  else $('lastWord').lastChild.textContent = copy[state.language].ready;
+  renderBoard();
+  renderWordSettings();
+}
+async function init() {
+  $('languageSelect').value = state.language;
+  $('contrastToggle').checked = state.contrast;
+  document.documentElement.classList.toggle('high-contrast', state.contrast);
+  for (const name of getInstruments()) {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name[0].toUpperCase() + name.slice(1);
+    $('instrumentSelect').append(option);
+  }
+  $('instrumentSelect').value = state.instrument;
+  setInstrument(state.instrument);
+  await loadLanguage(state.language);
+  updateLanguage();
+  $('languageSelect').addEventListener('change', async (event) => {
+    cancelPlayback();
+    const selected = event.target.value;
+    state.language = selected;
+    await loadLanguage(selected);
+    if (state.language !== selected) return;
+    updateLanguage();
+    persist();
+  });
+  $('instrumentSelect').addEventListener('change', (event) => {
+    state.instrument = event.target.value;
+    setInstrument(state.instrument);
+    persist();
+  });
+  $('contrastToggle').addEventListener('change', (event) => {
+    state.contrast = event.target.checked;
+    document.documentElement.classList.toggle('high-contrast', state.contrast);
+    persist();
+  });
+  $('showAllWords').addEventListener('click', () => {
+    state.visible = new Set(keys);
+    renderBoard();
+    renderWordSettings();
+    persist();
+  });
+  $('resetSettings').addEventListener('click', async () => {
+    cancelPlayback();
+    state.language = 'en';
+    state.instrument = 'piano';
+    state.contrast = false;
+    state.visible = new Set(keys);
+    lastWordKey = undefined;
+    const readyIcon = document.createElement('span');
+    readyIcon.setAttribute('aria-hidden', 'true');
+    readyIcon.textContent = '◉';
+    $('lastWord').replaceChildren(readyIcon, document.createTextNode(' Ready to talk'));
+    $('lastWord').classList.remove('has-word');
+    $('audioWarning').hidden = true;
+    $('languageSelect').value = 'en';
+    $('instrumentSelect').value = 'piano';
+    $('contrastToggle').checked = false;
+    setInstrument('piano');
+    document.documentElement.classList.remove('high-contrast');
+    try { localStorage.removeItem('harmonetics-settings'); } catch { /* Storage may be blocked. */ }
+    await loadLanguage('en');
+    updateLanguage();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelPlayback();
+  });
+}
+init();

@@ -1,58 +1,54 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
-  />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fa">
   <title>Harmonetics</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
 </head>
-
 <body>
-  <div class="bg" aria-hidden="true">
-    <div class="note">🎵</div><div class="note">🎶</div><div class="note">🎵</div><div class="note">🎶</div>
-    <div class="note">🎵</div><div class="note">🎶</div><div class="note">🎵</div><div class="note">🎶</div>
+  <a class="skip-link" href="#wordPad">Skip to word tiles</a>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><span aria-hidden="true">♫</span> Harmonetics</div>
+      <details id="caregiverSettings" class="caregiver">
+        <summary>Caregiver settings</summary>
+        <div class="settings-body">
+          <h2>Caregiver settings</h2>
+          <p>Choose which words appear on the board. Changes stay on this device.</p>
+          <div class="setting-controls">
+            <label>Word language
+              <select id="languageSelect" aria-label="Word language">
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="hi">हिन्दी</option>
+              </select>
+            </label>
+            <label>Musical sound
+              <select id="instrumentSelect" aria-label="Musical sound"></select>
+            </label>
+            <label class="checkbox-setting"><input id="contrastToggle" type="checkbox" aria-label="High contrast"> High contrast</label>
+          </div>
+          <div class="word-settings-heading"><h3>Visible words</h3><button id="showAllWords" type="button">Show all 41</button></div>
+          <div id="wordSettings" class="word-settings" role="group" aria-label="Visible word tiles"></div>
+          <button id="resetSettings" class="reset-settings" type="button">Reset settings on this device</button>
+          <p class="privacy-link"><a href="privacy.html">Privacy and audio</a></p>
+        </div>
+      </details>
+    </header>
+
+    <main>
+      <div class="board-intro">
+        <h1 id="boardTitle">Tap a picture</h1>
+        <p id="boardHint">Hear its sound, then its word.</p>
+      </div>
+      <div id="lastWord" class="last-word" role="status" aria-live="polite"><span aria-hidden="true">◉</span> Ready to talk</div>
+      <p id="audioWarning" class="audio-warning" role="alert" hidden></p>
+      <div id="wordPad" class="word-grid" aria-label="Word tiles"></div>
+    </main>
   </div>
-
-  <header class="brand" aria-hidden="true">
-    <div class="logo">🎈 Harmonetics</div>
-  </header>
-
-  <main class="panel" role="main">
-    <div class="status-row" aria-live="polite" aria-atomic="true">
-      <div class="status-light" id="statusLight"></div>
-      <div id="status" class="status-text">Tap 🔊 to start</div>
-    </div>
-
-    <div class="buttons">
-      <button id="enableAudio" class="btn giant" aria-label="Turn sound python -m http.server 8000on">
-        🔊 <span class="btn-caption">Sound</span>
-      </button>
-      <button id="startBtn" class="btn giant good" aria-label="Start listening">
-        ▶️ <span class="btn-caption">Listen</span>
-      </button>
-      <button id="stopBtn" class="btn giant stop" aria-label="Stop listening">
-        ⏹️ <span class="btn-caption">Stop</span>
-      </button>
-    </div>
-
-    <section class="wordpad-wrap">
-      <div id="wordPad" class="wordpad" aria-label="Word Pad"></div>
-    </section>
-
-    <div class="buttons" style="margin-top:14px;">
-      <a href="instruments.html" class="btn giant" style="text-decoration:none; display:grid; place-items:center;">
-        🎹 <span class="btn-caption">Go to Instrument Sounds</span>
-      </a>
-    </div>
-
-    <div class="grownups"><span>Tip: Speech recognition works best on Google Chrome.</span></div>
-  </main>
-
-  <footer class="foot" aria-hidden="true"><span>🎈🎵</span></footer>
-
   <script type="module" src="app.js"></script>
 </body>
 </html>
