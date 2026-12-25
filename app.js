@@ -61,7 +61,9 @@ function cancelPlayback() {
   clearTimeout(speechTimer);
   clearTimeout(speechCheckTimer);
   stopAudio();
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if ('speechSynthesis' in window) {
+    try { speechSynthesis.cancel(); } catch { /* Continue to the next cue. */ }
+  }
   activeTile?.classList.remove('active');
 }
 function warnAudio(message) {
@@ -70,6 +72,7 @@ function warnAudio(message) {
 }
 function primeSpeech() {
   if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  if (!navigator.vendor?.includes('Apple') || navigator.maxTouchPoints < 2) return;
   // Begin the first speech request during the tap gesture. iPad Safari can
   // suppress the real word if the first speak() call happens after the cue.
   try {
@@ -96,7 +99,12 @@ function speakWord(word, token) {
     activeTile?.classList.remove('active');
     warnAudio('The word could not be spoken. Check the device sound and installed voices.');
   };
-  speechSynthesis.speak(utterance);
+  try { speechSynthesis.speak(utterance); }
+  catch {
+    warnAudio('The word could not be spoken. Check the device sound and installed voices.');
+    activeTile?.classList.remove('active');
+    return;
+  }
   speechCheckTimer = setTimeout(() => {
     if (token === playToken && !started && !speechSynthesis.speaking) {
       warnAudio('The word did not play. Check the device sound and try the tile again.');
@@ -194,8 +202,10 @@ async function init() {
   updateLanguage();
   $('languageSelect').addEventListener('change', async (event) => {
     cancelPlayback();
-    state.language = event.target.value;
-    await loadLanguage(state.language);
+    const selected = event.target.value;
+    state.language = selected;
+    await loadLanguage(selected);
+    if (state.language !== selected) return;
     updateLanguage();
     persist();
   });
@@ -236,6 +246,9 @@ async function init() {
     try { localStorage.removeItem('harmonetics-settings'); } catch { /* Storage may be blocked. */ }
     await loadLanguage('en');
     updateLanguage();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelPlayback();
   });
 }
 init();

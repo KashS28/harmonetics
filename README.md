@@ -22,6 +22,15 @@ Open [http://localhost:8000](http://localhost:8000) on a phone, tablet, or compu
 
 For real-world use, test the cue and spoken word on the actual iPad or phone, in each chosen language. Browser speech voices and iOS audio behavior vary across devices. This prototype is a communication aid, not a clinical assessment tool.
 
+## Before sharing a public demo
+
+1. On an iPad and a phone, tap a tile and confirm its cue finishes before the word is spoken. Check with the device sound on and with the languages you plan to show.
+2. Tap two tiles quickly. Confirm that only the second selection continues and that the caregiver can read it in the selected-word bar.
+3. Check all 41 tiles at the intended screen size, including scrolling to the bottom. Try caregiver settings and reset.
+4. Use the public production link from a signed-out browser. Pull-request previews may require a Vercel sign-in.
+
+Run the automated cue and label checks with `node --test test/*.test.mjs`. These checks cannot confirm that a device has working speech voices or that a child recognizes the cues. Ask families, AAC users, and speech-language professionals for usability feedback before recommending the board for everyday communication.
+
 ## Changing words
 
 The words and their existing tone patterns are in `words.js`. To add a word, add its key, emoji, and pattern there, then add its translated label to each JSON file in `i18n/locales/`. The main screen displays every word by default.
