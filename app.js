@@ -130,7 +130,7 @@ async function activate(word, tile) {
     const context = ensureAudio();
     if (context.state === 'suspended') await context.resume();
     if (token !== playToken) return;
-    duration = playPattern(word.pattern, WORD_CATEGORY[word.key] || 'default', word.key);
+    duration = playPattern(word.pattern);
   } catch {
     cueFailed = true;
     warnAudio('The musical cue is unavailable on this device. The word will still be spoken.');
@@ -145,6 +145,7 @@ function renderBoard() {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'word-tile';
+    tile.dataset.category = WORD_CATEGORY[word.key] || 'actions';
     tile.setAttribute('aria-label', label(word.key));
     const emoji = document.createElement('span');
     emoji.className = 'word-emoji';

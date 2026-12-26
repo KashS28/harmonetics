@@ -14,7 +14,7 @@ Open [http://localhost:8000](http://localhost:8000) on a phone, tablet, or compu
 
 ## Browser behavior
 
-- Music uses Web Audio and starts after a tile tap. Tapping another tile stops the previous cue and speech. The word is spoken after the cue ends.
+- Musical cues use Web Audio and start after a tile tap. The five instrument choices are soft synthesized approximations; each keeps the same note pitches, with the fundamental louder than its harmonics. Tapping another tile stops the previous cue and speech. The word is spoken after the cue ends.
 - Words use the browser's speech synthesis voices. Available voices and pronunciation vary by device and language.
 - The main board does not use the microphone or send tile choices to an app server. Browser speech voices may be local or online, depending on the device. See [Privacy and audio](privacy.html).
 - The previous experimental microphone pages were removed from the deployed app. One of them included a password in public JavaScript, which cannot secure a static page. Do not reuse that password elsewhere.
