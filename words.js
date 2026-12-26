@@ -62,6 +62,14 @@ export const P = WORDS.reduce((a,w)=> (a[w.key]=w.pattern||DEFAULT_PATTERN, a), 
 export const WORD_EMOJI = WORDS.reduce((a,w)=> (a[w.key]=w.emoji||'🔸', a), {});
 export const WORD_LABEL = WORDS.reduce((a,w)=> (a[w.key]=w.key.charAt(0).toUpperCase()+w.key.slice(1), a), {});
 export const WORD_CATEGORY = {
-  happy:'emotions', tired:'sleep', angry:'emotions', excited:'emotions', sad:'emotions',
-  sleep:'sleep', help:'needs', more:'needs', stop:'needs'
+  hello:'actions', yes:'actions', no:'actions', eat:'needs', drink:'needs',
+  sleep:'needs', help:'needs', toy:'play', ball:'play', color:'play',
+  wash:'actions', hug:'people', happy:'feelings', tired:'feelings',
+  angry:'feelings', excited:'feelings', sad:'feelings', more:'needs',
+  stop:'needs', go:'actions', open:'actions', close:'actions',
+  up:'directions', down:'directions', left:'directions', right:'directions',
+  mom:'people', dad:'people', baby:'people', please:'people',
+  thankyou:'people', sorry:'people', play:'play', read:'play',
+  music:'play', dance:'play', outside:'directions', inside:'directions',
+  toilet:'needs', water:'needs', milk:'needs'
 };
